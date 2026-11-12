@@ -1,6 +1,6 @@
 # Biblioteca IFMA 📚
 
-Aplicativo mobile feito com React Native + Expo para gerenciar os livros da biblioteca do IFMA. O app consome a [API da Biblioteca](https://github.com/joseni07/api-biblioteca) (FastAPI) e permite listar, consultar, cadastrar, editar e excluir livros.
+Aplicativo mobile feito com React Native + Expo para gerenciar os livros da biblioteca do IFMA. O app consome a API da Biblioteca (FastAPI), que fica na pasta [`api/`](api/) deste repositório, e permite listar, consultar, cadastrar, editar e excluir livros.
 
 ## Funcionalidades
 
@@ -13,9 +13,13 @@ Aplicativo mobile feito com React Native + Expo para gerenciar os livros da bibl
 
 ## Como rodar
 
-1. Ligue a API (veja o README do repositório da API):
+1. Ligue a API (detalhes em [`api/README.md`](api/README.md)):
 
    ```bash
+   cd api
+   python -m venv .venv
+   source .venv/bin/activate      # Windows: .venv\Scripts\activate
+   pip install -r requirements.txt
    uvicorn main:app --host 0.0.0.0 --reload
    ```
 
@@ -37,6 +41,7 @@ EXPO_PUBLIC_API_URL=http://192.168.0.10:8000
 ## Estrutura
 
 ```
+api/               API em FastAPI (Python)
 app/
   _layout.tsx      navegação (Stack)
   index.tsx        tela inicial com a lista de livros

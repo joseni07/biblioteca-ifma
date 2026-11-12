@@ -1,6 +1,6 @@
 # API da Biblioteca IFMA
 
-API feita com FastAPI para o aplicativo [Biblioteca IFMA](https://github.com/joseni07/biblioteca-ifma). Os livros ficam salvos num banco SQLite (`biblioteca.db`), criado automaticamente na primeira execução.
+API feita com FastAPI para o aplicativo Biblioteca IFMA (na pasta raiz deste repositório). Os livros ficam salvos num banco SQLite (`biblioteca.db`), criado automaticamente na primeira execução.
 
 ## Como rodar
 
