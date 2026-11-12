@@ -1,18 +1,72 @@
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import {
+  ActivityIndicator,
   Image,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-const PRIMARY = "#1D4ED8";
-const DARK_PRIMARY = "#1E3A8A";
-const LIGHT_PRIMARY = "#DBEAFE";
+import { DARK_PRIMARY, PRIMARY } from "@/constants/cores";
+import { Livro, listarCategorias, listarLivros } from "@/services/api";
 
 export default function App() {
+  const [livros, setLivros] = useState<Livro[]>([]);
+  const [categorias, setCategorias] = useState<string[]>([]);
+  const [categoriaAtiva, setCategoriaAtiva] = useState("");
+  const [busca, setBusca] = useState(""); // o que está escrito no campo
+  const [buscaAplicada, setBuscaAplicada] = useState(""); // o que foi enviado para a API
+  const [carregando, setCarregando] = useState(true);
+  const [atualizando, setAtualizando] = useState(false);
+  const [erro, setErro] = useState("");
+
+  const carregar = useCallback(async () => {
+    try {
+      setErro("");
+      const [listaDeLivros, listaDeCategorias] = await Promise.all([
+        listarLivros({ categoria: categoriaAtiva, busca: buscaAplicada }),
+        listarCategorias(),
+      ]);
+      setLivros(listaDeLivros);
+      setCategorias(listaDeCategorias);
+    } catch (e) {
+      setErro((e as Error).message);
+    } finally {
+      setCarregando(false);
+      setAtualizando(false);
+    }
+  }, [categoriaAtiva, buscaAplicada]);
+
+  // Carrega quando a tela aparece (e quando volta do cadastro, edição ou exclusão)
+  // e também quando muda a categoria ou a busca
+  useFocusEffect(
+    useCallback(() => {
+      carregar();
+    }, [carregar])
+  );
+
+  function mudarBusca(texto: string) {
+    setBusca(texto);
+    if (texto === "") setBuscaAplicada(""); // apagou tudo: volta a lista completa
+  }
+
+  function atualizarPuxando() {
+    setAtualizando(true);
+    carregar();
+  }
+
+  function verAcervo() {
+    setBusca("");
+    setBuscaAplicada("");
+    setCategoriaAtiva("");
+  }
+
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.screen}>
@@ -20,6 +74,7 @@ export default function App() {
           style={styles.content}
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
+          refreshControl={<RefreshControl refreshing={atualizando} onRefresh={atualizarPuxando} />}
         >
           <View style={styles.header}>
             <View>
@@ -35,69 +90,72 @@ export default function App() {
 
           <View style={styles.searchBox}>
             <Text style={styles.searchIcon}>🔍</Text>
-            <Text style={styles.searchText}>
-              Pesquisar livros, autores, temas...
-            </Text>
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Pesquisar livros, autores..."
+              placeholderTextColor="#888888"
+              value={busca}
+              onChangeText={mudarBusca}
+              onSubmitEditing={() => setBuscaAplicada(busca.trim())}
+              returnKeyType="search"
+            />
           </View>
 
           <View style={styles.banner}>
             <View style={styles.bannerTextArea}>
               <Text style={styles.bannerTitle}>Explore nossa biblioteca</Text>
               <Text style={styles.bannerSubtitle}>
-                Milhares de títulos disponíveis para você!
+                {livros.length} {livros.length === 1 ? "título encontrado" : "títulos encontrados"}
               </Text>
 
-              <TouchableOpacity style={styles.bannerButton}>
+              <TouchableOpacity style={styles.bannerButton} onPress={verAcervo}>
                 <Text style={styles.bannerButtonText}>Ver acervo</Text>
               </TouchableOpacity>
             </View>
 
             <Image
-              source={{
-                uri: "https://cdn-icons-png.flaticon.com/512/3389/3389081.png",
-              }}
+              source={{ uri: "https://cdn-icons-png.flaticon.com/512/3389/3389081.png" }}
               style={styles.bannerImage}
             />
           </View>
 
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Livros em destaque</Text>
-            <Text style={styles.seeAll}>Ver todos</Text>
+            <Text style={styles.sectionTitle}>Livros do acervo</Text>
+            <TouchableOpacity onPress={() => router.push("/livro/form")}>
+              <Text style={styles.seeAll}>+ Novo</Text>
+            </TouchableOpacity>
           </View>
 
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.categoryScroll}
-          >
-            <Text style={[styles.category, styles.categoryActive]}>Todos</Text>
-            <Text style={styles.category}>Dev Mobile</Text>
-            <Text style={styles.category}>Acessibilidade (Libras)</Text>
-            <Text style={styles.category}>Jogos de Tabuleiro</Text>
-            <Text style={styles.category}>Tecnologia</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categoryScroll}>
+            {["", ...categorias].map((categoria) => (
+              <TouchableOpacity key={categoria || "todos"} onPress={() => setCategoriaAtiva(categoria)}>
+                <Text style={[styles.category, categoriaAtiva === categoria && styles.categoryActive]}>
+                  {categoria || "Todos"}
+                </Text>
+              </TouchableOpacity>
+            ))}
           </ScrollView>
 
-          <BookCard
-            image="https://cdn-icons-png.flaticon.com/512/1126/1126012.png"
-            title="React Native Em Ação"
-            author="Nader Dabit"
-            rating="4.9"
-          />
-
-          <BookCard
-            image="https://cdn-icons-png.flaticon.com/512/3069/3069819.png"
-            title="Libras: Conhecimento Além das Mãos"
-            author="Tanya A. Felipe"
-            rating="4.8"
-          />
-
-          <BookCard
-            image="https://cdn-icons-png.flaticon.com/512/806/806130.png"
-            title="A Arte do Game Design"
-            author="Jesse Schell"
-            rating="5.0"
-          />
+          {carregando ? (
+            <ActivityIndicator size="large" color={PRIMARY} style={styles.loading} />
+          ) : erro ? (
+            <View style={styles.errorBox}>
+              <Text style={styles.errorTitle}>Ops! Algo deu errado 😕</Text>
+              <Text style={styles.errorText}>{erro}</Text>
+              <TouchableOpacity style={styles.retryButton} onPress={carregar}>
+                <Text style={styles.retryText}>Tentar novamente</Text>
+              </TouchableOpacity>
+            </View>
+          ) : livros.length === 0 ? (
+            <Text style={styles.empty}>Nenhum livro encontrado 📚</Text>
+          ) : (
+            livros.map((livro) => <BookCard key={livro.id} livro={livro} />)
+          )}
         </ScrollView>
+
+        <TouchableOpacity style={styles.fab} onPress={() => router.push("/livro/form")}>
+          <Text style={styles.fabText}>+</Text>
+        </TouchableOpacity>
 
         <View style={styles.bottomNav}>
           <NavItem icon="🏠" label="Início" active />
@@ -110,37 +168,36 @@ export default function App() {
   );
 }
 
-function BookCard({ image, title, author, rating }) {
+function BookCard({ livro }: { livro: Livro }) {
   return (
-    <View style={styles.bookCard}>
-      <Image source={{ uri: image }} style={styles.bookImage} />
+    <TouchableOpacity style={styles.bookCard} onPress={() => router.push(`/livro/${livro.id}`)}>
+      <Image
+        source={{ uri: livro.imagem || "https://cdn-icons-png.flaticon.com/512/3389/3389081.png" }}
+        style={styles.bookImage}
+      />
 
       <View style={styles.bookInfo}>
-        <Text style={styles.bookTitle}>{title}</Text>
-        <Text style={styles.bookAuthor}>{author}</Text>
+        <Text style={styles.bookTitle}>{livro.titulo}</Text>
+        <Text style={styles.bookAuthor}>{livro.autor}</Text>
 
         <View style={styles.bookDetails}>
           <Text style={styles.star}>⭐</Text>
-          <Text style={styles.rating}>{rating}</Text>
-          <Text style={styles.dot}>●</Text>
-          <Text style={styles.available}>Disponível</Text>
+          <Text style={styles.rating}>{livro.nota.toFixed(1)}</Text>
+          <Text style={[styles.dot, !livro.disponivel && styles.dotOff]}>●</Text>
+          <Text style={styles.available}>{livro.disponivel ? "Disponível" : "Emprestado"}</Text>
         </View>
       </View>
 
       <Text style={styles.arrow}>›</Text>
-    </View>
+    </TouchableOpacity>
   );
 }
 
-function NavItem({ icon, label, active }) {
+function NavItem({ icon, label, active = false }: { icon: string; label: string; active?: boolean }) {
   return (
     <TouchableOpacity style={styles.navItem}>
-      <Text style={[styles.navIcon, active && styles.navIconActive]}>
-        {icon}
-      </Text>
-      <Text style={[styles.navLabel, active && styles.navLabelActive]}>
-        {label}
-      </Text>
+      <Text style={[styles.navIcon, active && styles.navIconActive]}>{icon}</Text>
+      <Text style={[styles.navLabel, active && styles.navLabelActive]}>{label}</Text>
     </TouchableOpacity>
   );
 }
@@ -163,7 +220,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 22,
     paddingTop: 20,
-    paddingBottom: 110,
+    paddingBottom: 170,
   },
 
   header: {
@@ -221,9 +278,11 @@ const styles = StyleSheet.create({
     marginRight: 10,
   },
 
-  searchText: {
+  searchInput: {
+    flex: 1,
+    height: "100%",
     fontSize: 16,
-    color: "#888888",
+    color: "#111111",
   },
 
   banner: {
@@ -309,11 +368,56 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "600",
     marginRight: 10,
+    overflow: "hidden",
   },
 
   categoryActive: {
     backgroundColor: PRIMARY,
     color: "#FFFFFF",
+  },
+
+  loading: {
+    marginTop: 40,
+  },
+
+  errorBox: {
+    backgroundColor: "#FEF2F2",
+    borderRadius: 18,
+    padding: 20,
+    alignItems: "center",
+  },
+
+  errorTitle: {
+    fontSize: 18,
+    fontWeight: "900",
+    color: "#991B1B",
+  },
+
+  errorText: {
+    fontSize: 15,
+    color: "#7F1D1D",
+    textAlign: "center",
+    marginTop: 8,
+  },
+
+  retryButton: {
+    backgroundColor: PRIMARY,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    borderRadius: 10,
+    marginTop: 16,
+  },
+
+  retryText: {
+    color: "#FFFFFF",
+    fontWeight: "800",
+  },
+
+  empty: {
+    textAlign: "center",
+    fontSize: 16,
+    color: "#666666",
+    marginTop: 30,
   },
 
   bookCard: {
@@ -376,6 +480,10 @@ const styles = StyleSheet.create({
     marginRight: 6,
   },
 
+  dotOff: {
+    color: "#F59E0B",
+  },
+
   available: {
     fontSize: 15,
     color: "#555555",
@@ -386,6 +494,30 @@ const styles = StyleSheet.create({
     color: PRIMARY,
     fontWeight: "300",
     marginLeft: 8,
+  },
+
+  fab: {
+    position: "absolute",
+    right: 22,
+    bottom: 100,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: PRIMARY,
+    justifyContent: "center",
+    alignItems: "center",
+    shadowColor: "#000000",
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 6,
+  },
+
+  fabText: {
+    color: "#FFFFFF",
+    fontSize: 34,
+    fontWeight: "400",
+    marginTop: -3,
   },
 
   bottomNav: {
