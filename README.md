@@ -1,50 +1,50 @@
-# Welcome to your Expo app 👋
+# Biblioteca IFMA 📚
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplicativo mobile feito com React Native + Expo para gerenciar os livros da biblioteca do IFMA. O app consome a [API da Biblioteca](https://github.com/joseni07/api-biblioteca) (FastAPI) e permite listar, consultar, cadastrar, editar e excluir livros.
 
-## Get started
+## Funcionalidades
 
-1. Install dependencies
+- Lista de livros vinda da API, com filtro por categoria e busca por título ou autor (GET)
+- Tela de detalhes do livro (GET por id)
+- Cadastro de livro (POST)
+- Edição de livro (PUT)
+- Exclusão com confirmação (DELETE)
+- Mensagens de erro quando a API está fora do ar, com botão para tentar de novo
+
+## Como rodar
+
+1. Ligue a API (veja o README do repositório da API):
+
+   ```bash
+   uvicorn main:app --host 0.0.0.0 --reload
+   ```
+
+2. Instale as dependências e inicie o app:
 
    ```bash
    npm install
-   ```
-
-2. Start the app
-
-   ```bash
    npx expo start
    ```
 
-In the output, you'll find options to open the app in a
+3. Abra no Expo Go (o celular precisa estar no mesmo Wi-Fi do computador) ou aperte `w` para abrir no navegador.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+O app descobre sozinho o IP do computador que está rodando o Expo e acessa a API na porta 8000. Se precisar usar outro endereço, crie um arquivo `.env` com:
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```
+EXPO_PUBLIC_API_URL=http://192.168.0.10:8000
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+## Estrutura
 
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```
+app/
+  _layout.tsx      navegação (Stack)
+  index.tsx        tela inicial com a lista de livros
+  livro/[id].tsx   detalhes, editar e excluir
+  livro/form.tsx   cadastro e edição
+services/
+  api.ts           todas as requisições HTTP para a API
+  avisos.ts        alertas e confirmações
+constants/
+  cores.ts         paleta de cores do app
+```
